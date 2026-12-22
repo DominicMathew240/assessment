@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import ssl
 import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any
 
+import certifi
 from django.conf import settings
 
 
@@ -27,8 +29,13 @@ def get_json(url: str, params: dict[str, Any] | None = None) -> Any:
             "Accept": "application/json",
         },
     )
+    ssl_context = ssl.create_default_context(cafile=certifi.where())
     try:
-        with urllib.request.urlopen(request, timeout=settings.HTTP_TIMEOUT_SECONDS) as response:
+        with urllib.request.urlopen(
+            request,
+            timeout=settings.HTTP_TIMEOUT_SECONDS,
+            context=ssl_context,
+        ) as response:
             payload = response.read().decode("utf-8")
     except urllib.error.HTTPError as exc:
         raise ExternalServiceError(
