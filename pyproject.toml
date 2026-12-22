@@ -1,0 +1,20 @@
+[project]
+name = "fuel-route-api"
+version = "1.0.0"
+description = "Django REST API that plans cost-optimal US fuel stops along an OSRM route."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "Django==6.1.4",
+    "djangorestframework==3.18.3",
+]
+
+[project.optional-dependencies]
+dev = []
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["config*", "routing*"]

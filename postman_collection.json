@@ -1,0 +1,91 @@
+{
+  "info": {
+    "name": "Fuel-Optimal US Route API",
+    "description": "Short, medium, and cross-country USA route requests for the Django fuel-stop planner.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/health/"
+      }
+    },
+    {
+      "name": "Short route under 500 miles: New York to Philadelphia",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"New York, NY\",\n  \"finish\": \"Philadelphia, PA\"\n}"
+        },
+        "url": "{{baseUrl}}/api/route/"
+      }
+    },
+    {
+      "name": "Medium route: New York to Chicago",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/route/?start=New%20York,%20NY&finish=Chicago,%20IL",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "route", ""],
+          "query": [
+            { "key": "start", "value": "New York, NY" },
+            { "key": "finish", "value": "Chicago, IL" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Cross-country route over 2500 miles: New York to Los Angeles",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": [40.7128, -74.0060],\n  \"finish\": {\"lat\": 34.0522, \"lon\": -118.2437}\n}"
+        },
+        "url": "{{baseUrl}}/api/route/"
+      }
+    },
+    {
+      "name": "Reject location outside the USA",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"New York, NY\",\n  \"finish\": {\"lat\": 43.6532, \"lon\": -79.3832}\n}"
+        },
+        "url": "{{baseUrl}}/api/route/"
+      }
+    },
+    {
+      "name": "Interactive Leaflet map",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/route/map/?start=New%20York,%20NY&finish=Chicago,%20IL",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "route", "map", ""],
+          "query": [
+            { "key": "start", "value": "New York, NY" },
+            { "key": "finish", "value": "Chicago, IL" }
+          ]
+        }
+      }
+    }
+  ]
+}
