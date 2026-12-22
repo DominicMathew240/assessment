@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Fuel-optimal route map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root { color-scheme: light; }
+    html, body { height: 100%; }
+    body { margin: 0; font-family: Georgia, "Times New Roman", serif; background: #f4f1ea; color: #1d1a16; display: flex; flex-direction: column; }
+    header { padding: 16px 20px; background: #1f3a34; color: #f4f1ea; }
+    header h1 { margin: 0 0 6px; font-size: 22px; }
+    header p { margin: 0; opacity: 0.85; font-size: 14px; }
+    form { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 20px; background: #e7efe9; }
+    input { padding: 8px 10px; min-width: 220px; border: 1px solid #9aab9f; border-radius: 4px; }
+    button { padding: 8px 14px; background: #1f3a34; color: white; border: 0; border-radius: 4px; cursor: pointer; }
+    #map { flex: 1; min-height: 420px; }
+    .panel { padding: 10px 20px; font-size: 14px; }
+    .error { color: #8a1c1c; }
+    .meta { display: flex; gap: 18px; flex-wrap: wrap; }
+    .stop-icon { background: #d97706; color: #1d1a16; border: 2px solid #8a3b12; border-radius: 50%; width: 24px; height: 24px; line-height: 20px; text-align: center; font: 700 12px/20px sans-serif; }
+    .start-icon, .finish-icon { color: white; border-radius: 4px; padding: 2px 6px; font: 700 11px sans-serif; }
+    .start-icon { background: #166534; }
+    .finish-icon { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Cost-optimal fuel stops</h1>
+    <p>OpenStreetMap + Leaflet. Route geometry comes from a single OSRM call. Stations are pre-geocoded offline.</p>
+  </header>
+  <form method="get" action="/api/route/map/">
+    <input name="start" value="{{ start }}" placeholder="Start: New York, NY" required>
+    <input name="finish" value="{{ finish }}" placeholder="Finish: Los Angeles, CA" required>
+    <button type="submit">Plan route</button>
+  </form>
+  {% if error %}
+    <div class="panel error">{{ error }}</div>
+  {% endif %}
+  {% if plan %}
+    <div class="panel meta">
+      <div><strong>Distance:</strong> {{ plan.totals.distance_miles }} mi</div>
+      <div><strong>Gallons used:</strong> {{ plan.totals.gallons_used }}</div>
+      <div><strong>Money spent:</strong> ${{ plan.totals.money_spent }}</div>
+      <div><strong>Stops:</strong> {{ plan.totals.fuel_stops }}</div>
+    </div>
+    <div class="panel">{{ plan.vehicle.starting_tank_assumption }}</div>
+  {% endif %}
+  <div id="map"></div>
+  {{ plan|json_script:"plan-data" }}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const planEl = document.getElementById("plan-data");
+    const plan = planEl ? JSON.parse(planEl.textContent) : null;
+    const map = L.map("map").setView([39.5, -98.35], 4);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    if (plan) {
+      const latlngs = plan.route.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
+      const line = L.polyline(latlngs, { color: "#1f3a34", weight: 4 }).addTo(map);
+      L.marker([plan.start.lat, plan.start.lon], {
+        icon: L.divIcon({ className: "", html: '<div class="start-icon">START</div>', iconSize: [52, 20] })
+      }).addTo(map).bindPopup("<strong>Start</strong><br>" + plan.start.label);
+      L.marker([plan.finish.lat, plan.finish.lon], {
+        icon: L.divIcon({ className: "", html: '<div class="finish-icon">FINISH</div>', iconSize: [58, 20] })
+      }).addTo(map).bindPopup("<strong>Finish</strong><br>" + plan.finish.label);
+      plan.fuel_stops.forEach((stop) => {
+        const marker = L.marker([stop.lat, stop.lon], {
+          icon: L.divIcon({
+            className: "",
+            html: '<div class="stop-icon">' + stop.stop_number + "</div>",
+            iconSize: [24, 24],
+            iconAnchor: [12, 12]
+          })
+        }).addTo(map);
+        marker.bindPopup(
+          "<strong>Stop " + stop.stop_number + ": " + stop.name + "</strong><br>" +
+          stop.address + "<br>" + stop.city + ", " + stop.state + "<br>" +
+          "Price: $" + stop.retail_price.toFixed(3) + "/gal<br>" +
+          "Mile " + stop.mile_marker + "<br>" +
+          "Gallons: " + stop.gallons_purchased + "<br>" +
+          "Stop cost: $" + stop.stop_cost.toFixed(2)
+        );
+      });
+      map.fitBounds(line.getBounds(), { padding: [24, 24] });
+    }
+  </script>
+</body>
+</html>
